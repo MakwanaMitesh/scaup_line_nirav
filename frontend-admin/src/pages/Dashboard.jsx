@@ -61,7 +61,7 @@ export default function Dashboard() {
           </button>
 
           <button
-            onClick={() => window.location.href = '/categories'}
+            onClick={() => window.location.href = `${import.meta.env.BASE_URL}categories`}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#D0D5DD] hover:bg-gray-50 text-xs font-semibold text-[#344054] shadow-sm"
           >
             <Box className="w-3.5 h-3.5 text-[#FF5C00]" />

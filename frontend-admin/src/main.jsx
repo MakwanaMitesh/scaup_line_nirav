@@ -13,7 +13,7 @@ if (import.meta.env.VITE_API_BASE_URL) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.VITE_ADMIN_BASE || '/'}>
       <AuthProvider>
         <App />
       </AuthProvider>

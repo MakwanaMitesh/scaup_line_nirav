@@ -2,10 +2,14 @@
   "name": "nirav-platform",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev:backend": "cd backend && npm start",
     "dev:customer": "cd frontend-customer && npm run dev",
     "dev:admin": "cd frontend-admin && npm run dev",
-    "build": "cd backend && npm run prisma:generate && cd ../frontend-customer && npm run build && cd ../frontend-admin && npm run build"
+    "build": "cd backend && npm run prisma:generate && cd ../frontend-customer && npm run build && cd ../frontend-admin && npm run build",
+    "vercel-build": "cd backend && npm install && npx prisma generate && npx prisma db push && node prisma/seed.js && cd ../frontend-customer && npm install && VITE_API_BASE_URL=\"\" npm run build && cd ../frontend-admin && npm install && VITE_API_BASE_URL=\"\" VITE_ADMIN_BASE=\"/admin/\" npm run build && cd .. && rm -rf public && mkdir -p public/admin && cp -r frontend-customer/dist/* public/ && cp -r frontend-admin/dist/* public/admin/"
   }
 }

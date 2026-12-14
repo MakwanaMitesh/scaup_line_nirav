@@ -8,7 +8,7 @@ import AdminLayout from './AdminLayout';
 import ImageLightbox from './ImageLightbox';
 
 // The customer website, for the "View website" link.
-const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || `${window.location.protocol}//${window.location.hostname}:3000`;
+const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || (window.location.port === '3001' ? `${window.location.protocol}//${window.location.hostname}:3000` : window.location.origin);
 
 export const RICH_HINT = 'Put a word between *stars* to show it in the gold handwriting font. Press Enter for a new line.';
 

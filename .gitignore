@@ -12,6 +12,7 @@ node_modules/
 dist/
 **/dist/
 build/
+/public/
 
 # Logs & OS files
 *.log

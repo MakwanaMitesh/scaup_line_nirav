@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (keep .env.example)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Build outputs
+dist/
+**/dist/
+build/
+
+# Logs & OS files
+*.log
+**/*.log
+.DS_Store
+**/.DS_Store
+
+# Database backups & generated PDFs
+backups/
+backend/uploads/quotations/*.pdf

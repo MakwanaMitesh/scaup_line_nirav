@@ -1,0 +1,76 @@
+/* Brand fonts (self-hosted in public/fonts, made from the files in /Font):
+   Arno Pro — headings · Baby Girly Script — highlighted heading words · Lato — all other text */
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-600-italic.woff2') format('woff2'); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Arno Pro'; src: url('/fonts/arno-pro-700-italic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-500-italic.woff2') format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lato'; src: url('/fonts/lato-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Baby Girly Script'; src: url('/fonts/baby-girly-script-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F7F6F2;
+    color: #171717;
+    font-family: 'Lato', system-ui, sans-serif;
+    font-weight: 500; /* Lato Medium for normal text */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Arno Pro', Georgia, serif;
+    letter-spacing: -0.01em;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background-color: #E76F35;
+  color: #ffffff;
+}
+
+/* Modal Dialog Guidance Rules */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(23, 23, 23, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+/* Minimal Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #F7F6F2;
+}
+::-webkit-scrollbar-thumb {
+  background: #D5D3CC;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #E76F35;
+}
+
+/* Editorial line and grid accents */
+.editorial-grid-border {
+  border-color: #E5E3DD;
+}

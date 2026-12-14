@@ -1,0 +1,11 @@
+{
+  "name": "nirav-platform",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:backend": "cd backend && npm start",
+    "dev:customer": "cd frontend-customer && npm run dev",
+    "dev:admin": "cd frontend-admin && npm run dev",
+    "build": "cd backend && npm run prisma:generate && cd ../frontend-customer && npm run build && cd ../frontend-admin && npm run build"
+  }
+}

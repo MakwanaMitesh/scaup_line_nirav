@@ -1,0 +1,611 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// -------------------------------------------------------------
+// ADMIN USERS & AUTH
+// -------------------------------------------------------------
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  OPERATOR
+  DESIGNER
+}
+
+model AdminUser {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  name         String
+  passwordHash String
+  role         AdminRole   @default(ADMIN)
+  avatar       String?
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  auditLogs    AuditLog[]
+
+  @@index([email])
+}
+
+// -------------------------------------------------------------
+// CATEGORIES & DYNAMIC FORMS
+// -------------------------------------------------------------
+model Category {
+  id                 String              @id @default(uuid())
+  slug               String              @unique
+  name               String
+  tagline            String?             // Short Description / Tagline
+  description        String?             // Full Description
+  icon               String?             // Lucide icon name or SVG
+  coverImage         String?             // Thumbnail / Cover image
+  badge              String?             // e.g. "Popular", "Customizable", "Premium"
+  metaTitle          String?             // SEO Meta Title
+  metaDescription    String?             // SEO Meta Description
+  sortOrder          Int                 @default(0)
+  isActive           Boolean             @default(true)
+  isDeleted          Boolean             @default(false)    // Soft deletion to protect historical enquiries
+  deletedAt          DateTime?
+  images             CategoryImage[]
+  formFields         CategoryFormField[]
+  enquiryItems       EnquiryItem[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([slug])
+  @@index([isActive, isDeleted, sortOrder])
+}
+
+model CategoryImage {
+  id          String   @id @default(uuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  imageUrl    String
+  publicId    String?  // Cloudinary public_id or unique storage key for cleanup
+  title       String?  // Image title
+  caption     String?  // Description / alt text
+  sortOrder   Int      @default(0)
+  isFeatured  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([categoryId, sortOrder])
+  @@index([categoryId, isActive])
+}
+
+enum FieldType {
+  TEXT
+  NUMBER
+  SELECT
+  MULTI_SELECT
+  TEXTAREA
+  RADIO
+  CHECKBOX
+  DATE
+  FILE
+}
+
+model CategoryFormField {
+  id           String    @id @default(uuid())
+  categoryId   String
+  category     Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  fieldName    String    // machine key, e.g., "paper_gsm", "lamination", "box_type"
+  label        String    // display label, e.g., "Paper GSM / Quality"
+  fieldType    FieldType @default(SELECT)
+  placeholder  String?
+  defaultValue String?
+  options      Json?     // Array of strings or { label, value }
+  isRequired   Boolean   @default(false)
+  helpText     String?
+  minVal       Float?    // Minimum numeric value
+  maxVal       Float?    // Maximum numeric value
+  minLen       Int?      // Minimum string length
+  maxLen       Int?      // Maximum string length
+  sortOrder    Int       @default(0)
+  isActive     Boolean   @default(true)
+  isDeleted    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([categoryId, fieldName])
+  @@index([categoryId, sortOrder])
+  @@index([categoryId, isActive, isDeleted])
+}
+
+// -------------------------------------------------------------
+// CUSTOMERS & ENQUIRIES
+// -------------------------------------------------------------
+model Customer {
+  id             String    @id @default(uuid())
+  customerNumber Int       @unique @default(autoincrement()) // shown as the code SCL-0001
+  phone          String    @unique
+  name        String
+  email       String?
+  companyName String?
+  city        String?
+  state       String?
+  pincode     String?
+  address     String?
+  enquiries   Enquiry[]
+  quotations  Quotation[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([phone])
+  @@index([email])
+}
+
+// Where an enquiry was sent from on the website.
+enum EnquirySource {
+  CATEGORY_FORM // a category's order form (or the cart)
+  CONTACT_FORM  // the Contact page message form
+  ADMIN         // made in the admin (e.g. when a quotation without an enquiry becomes an order)
+}
+
+enum EnquiryStatus {
+  NEW                    // New enquiry received
+  CONTACTED              // Customer contacted by staff
+  REQUIREMENT_DISCUSSION // Discussion on specs / artwork
+  QUOTATION_PENDING      // Estimating costs
+  QUOTATION_SENT         // Quote delivered to customer
+  CONVERTED_TO_ORDER     // Converted to confirmed production order
+  NOT_INTERESTED         // Customer not interested / cold
+  CANCELLED              // Cancelled
+
+  // Production lifecycle stages (subsequent workflow stages)
+  UNDER_REVIEW
+  QUOTED
+  DESIGN_PENDING
+  DESIGN_IN_PROGRESS
+  DESIGN_APPROVAL
+  DESIGN_APPROVED
+  PRINT_QUEUE
+  PRINTING_COMPLETED
+  QC_IN_PROGRESS
+  QC_PASSED
+  PACKAGING
+  READY_TO_DISPATCH
+  DISPATCHED
+  DELIVERED
+}
+
+model Enquiry {
+  id                 String           @id @default(uuid())
+  enquiryNumber      String           @unique // e.g. "ENQ-2026-0001"
+  customerId         String
+  customer           Customer         @relation(fields: [customerId], references: [id])
+  status             EnquiryStatus    @default(NEW)
+  source             EnquirySource    @default(CATEGORY_FORM) // where on the website it came from
+  designStatus       DesignApprovalStatus @default(NOT_STARTED)
+  totalEstimatedCost Float?
+  notes              String?
+  whatsappMessage    String?          // Snapshot of pre-filled text
+  items              EnquiryItem[]
+  quotations         Quotation[]
+  designRevisions    DesignRevision[]
+  printJob           PrintJob?
+  qualityCheck       QualityCheck?
+  packaging          PackagingRecord?
+  courierDelivery    CourierDelivery?
+  activityTimeline   ActivityTimeline[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([enquiryNumber])
+  @@index([customerId])
+  @@index([status])
+  @@index([source])
+  @@index([createdAt])
+}
+
+enum ServiceType {
+  DESIGN_AND_PRINTING
+  ONLY_DESIGNING
+  ONLY_PRINTING
+}
+
+model EnquiryItem {
+  id             String      @id @default(uuid())
+  enquiryId      String
+  enquiry        Enquiry     @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id])
+  serviceType    ServiceType @default(DESIGN_AND_PRINTING)
+  quantity       Int         @default(1)
+  formValues     Json        // Dynamic form key-value responses
+  specifications String?     // Additional customer notes
+  attachments    String[]    // Array of uploaded file URLs
+  unitQuotedPrice Float?
+  totalQuotedPrice Float?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([enquiryId])
+  @@index([categoryId])
+}
+
+// -------------------------------------------------------------
+// QUOTATIONS & PAYMENTS
+// -------------------------------------------------------------
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Quotation {
+  id               String          @id @default(uuid())
+  quotationNumber  String          @unique // e.g. "QUO-2026-0001"
+  revisionNumber   Int             @default(1)
+  enquiryId        String?         // optional: a quotation can be made without an enquiry
+  enquiry          Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  customerId       String?         // optional: a quotation can be made without a customer
+  customer         Customer?       @relation(fields: [customerId], references: [id])
+  customerSnapshot Json?           // Snapshot of customer details (name, phone, company, address)
+  quotationDate    DateTime        @default(now())
+  validUntil       DateTime?
+  serviceDescription String?
+
+  // Itemized breakdown charges
+  designCharges    Float           @default(0)
+  printingCharges  Float           @default(0)
+  materialCharges  Float           @default(0)
+  finishingCharges Float           @default(0)
+  additionalCharges Float          @default(0)
+
+  // Overall financial summary
+  subtotal         Float
+  discount         Float           @default(0)
+  taxableAmount    Float           @default(0)
+  taxPercent       Float           @default(18) // GST 18%
+  taxAmount        Float           @default(0)
+  courierCharges   Float           @default(0)
+  shippingCost     Float           @default(0) // Synced with courierCharges
+  grandTotal       Float
+  advanceAmount    Float           @default(0)
+  remainingAmount  Float           @default(0)
+
+  status           QuotationStatus @default(DRAFT)
+  convertedToOrder Boolean         @default(false)
+  convertedAt      DateTime?
+  pdfUrl           String?
+  termsConditions  String?
+  notes            String?
+
+  items            QuotationItem[]
+  revisions        QuotationRevision[]
+  payments         PaymentRecord[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([enquiryId])
+  @@index([customerId])
+  @@index([quotationNumber])
+  @@index([status])
+}
+
+model QuotationItem {
+  id                String    @id @default(uuid())
+  quotationId       String
+  quotation         Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  title             String    // Item name / service
+  description       String?   // Detailed specs (paper, finishing, etc.)
+  quantity          Int       @default(1)
+  unitPrice         Float     @default(0)
+  designCharges     Float     @default(0)
+  printingCharges   Float     @default(0)
+  materialCharges   Float     @default(0)
+  finishingCharges  Float     @default(0)
+  additionalCharges Float     @default(0)
+  lineTotal         Float     @default(0)
+  sortOrder         Int       @default(0)
+  createdAt         DateTime  @default(now())
+
+  @@index([quotationId])
+}
+
+model QuotationRevision {
+  id             String    @id @default(uuid())
+  quotationId    String
+  quotation      Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  revisionNumber Int
+  snapshot       Json      // Snapshot of items, charges, customer, terms
+  reason         String?   // Reason for revision / changes
+  createdBy      String?   // Admin who made revision
+  createdAt      DateTime  @default(now())
+
+  @@index([quotationId, revisionNumber])
+}
+
+enum PaymentStatus {
+  PENDING
+  ADVANCE_PAID
+  FULLY_PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI_WHATSAPP
+  BANK_TRANSFER
+  RAZORPAY
+  CASHFREE
+}
+
+model PaymentRecord {
+  id            String        @id @default(uuid())
+  quotationId   String
+  quotation     Quotation     @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  amountPaid    Float
+  paymentMethod PaymentMethod @default(UPI_WHATSAPP)
+  transactionRef String?
+  paymentStatus PaymentStatus @default(ADVANCE_PAID)
+  notes         String?
+  paidAt        DateTime      @default(now())
+
+  @@index([quotationId])
+}
+
+// -------------------------------------------------------------
+// DESIGN REVISIONS & APPROVAL WORKFLOW
+// -------------------------------------------------------------
+enum DesignApprovalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SENT_FOR_APPROVAL
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
+
+  // Backward-compatible statuses
+  PENDING_INTERNAL_REVIEW
+  SENT_TO_CUSTOMER
+  CUSTOMER_CHANGES_REQUESTED
+  ADMIN_APPROVED
+}
+
+model DesignRevision {
+  id               String               @id @default(uuid())
+  enquiryId        String
+  enquiry          Enquiry              @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  versionNumber    Int                  @default(1)
+  designerName     String?
+  previewUrls      String[]             // Preview images / PDF mockups
+  sourceFileUrl    String?              // High-res CDR / AI / PSD / vector link
+  fileDetails      Json?                // Original file names, sizes, mime types
+  status           DesignApprovalStatus @default(IN_PROGRESS)
+  sharedAt         DateTime?            // When shared with customer via WhatsApp
+  customerFeedback String?              // Customer feedback / modification instructions
+  feedbackComments String?              // Compatible alias with feedbackComments
+  internalNotes    String?              // Internal design / pre-press notes
+  approvedByAdmin  Boolean              @default(false)
+  approvedAt       DateTime?
+  rejectedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([enquiryId, versionNumber])
+  @@index([status])
+}
+
+// -------------------------------------------------------------
+// PRODUCTION: PRINTING, QC, PACKAGING & COURIER
+// -------------------------------------------------------------
+enum PrintJobStatus {
+  WAITING_FOR_PRINTING
+  PRINTING_STARTED
+  PRINTING_IN_PROGRESS
+  PRINTING_COMPLETED
+  PRINTING_ON_HOLD
+
+  // Backward-compatible statuses
+  QUEUED
+  RUNNING
+  COMPLETED
+  PAUSED
+  FAILED
+}
+
+model PrintJob {
+  id                     String         @id @default(uuid())
+  enquiryId              String         @unique
+  enquiry                Enquiry        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  printerName            String?        // Machine / Press name (e.g. "Heidelberg Speedmaster XL 75")
+  assignedOperator       String?        // Operator assigned to print job
+  paperType              String?        // Paper / Substrate specification
+  plateSetup             String?        // Offset plate / die configuration
+  totalQuantity          Int            @default(1)
+  printedQty             Int            @default(0)
+  status                 PrintJobStatus @default(WAITING_FOR_PRINTING)
+  expectedCompletionDate DateTime?      // Target completion date
+  startedAt              DateTime?
+  completedAt            DateTime?
+  operatorNotes          String?
+  productionNotes        String?        // Production remarks
+  reprintCount           Int            @default(0)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  @@index([status])
+}
+
+enum QCStatus {
+  PENDING
+  PASSED
+  FAILED
+  REJECTED_REPRINT
+}
+
+model QualityCheck {
+  id               String    @id @default(uuid())
+  enquiryId        String    @unique
+  enquiry          Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  inspectorName    String    @default("Chief Quality Inspector")
+  colorAccuracy    Boolean   @default(true)
+  cuttingAccuracy  Boolean   @default(true)
+  finishingQuality Boolean   @default(true)
+  quantityVerified Boolean   @default(true)
+  status           QCStatus  @default(PENDING)
+  defectNotes      String?
+  remarks          String?   // Quality remarks
+  qcImages         String[]  // Inspection photos / defect attachments
+  inspectedAt      DateTime  @default(now())
+  reprintedAt      DateTime?
+  reprintReason    String?
+
+  @@index([status])
+}
+
+enum PackagingStatus {
+  PENDING
+  IN_PACKAGING
+  PACKAGED
+}
+
+model PackagingRecord {
+  id              String          @id @default(uuid())
+  enquiryId       String          @unique
+  enquiry         Enquiry         @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  packagingType   String          @default("Corrugated Box + Bubble Wrap") // e.g. "Corrugated Box + Bubble Wrap", "Waterproof Polybag"
+  boxDimensions   String?         // e.g. "30x20x15 cm"
+  weightKg        Float?          // Gross weight in kg
+  totalBoxes      Int             @default(1)
+  labelGenerated  Boolean         @default(false)
+  status          PackagingStatus @default(PENDING)
+  packagingImages String[]        @default([]) // Photographic proofs of packed consignments
+  startedAt       DateTime?       // When packaging commenced
+  packagedAt      DateTime?       // When packaging finished
+  completedAt     DateTime?       // Alias for packagedAt
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @default(now()) @updatedAt
+
+  @@index([status])
+}
+
+enum CourierStatus {
+  READY_FOR_DISPATCH
+  SHIPMENT_BOOKED
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  DELIVERY_FAILED
+  RETURNED
+
+  // Backward-compatible statuses
+  LABEL_CREATED
+  PICKED_UP
+  RTO
+}
+
+model CourierDelivery {
+  id                String        @id @default(uuid())
+  enquiryId         String        @unique
+  enquiry           Enquiry       @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  courierPartner    String        @default("Blue Dart") // e.g. "Blue Dart", "Delhivery", "DTDC", "FedEx", "Trackon", "Shiprocket"
+  customCourierName String?       // Custom company name if other
+  trackingNumber    String?       @unique // AWB / Consignment number
+  trackingUrl       String?       // Direct tracking URL
+  dispatchedAt      DateTime?     // Actual dispatch timestamp
+  estimatedDelivery DateTime?     // Expected delivery date
+  actualDelivery    DateTime?     // Actual delivered timestamp
+  recipientAddress  String
+  recipientContact  String?       // Recipient contact number
+  deliveryNotes     String?       // Delivery confirmation / driver / recipient notes
+  status            CourierStatus @default(READY_FOR_DISPATCH)
+  statusHistory     Json?         // Array of timestamped status events [{ status, timestamp, note, updatedBy }]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([trackingNumber])
+  @@index([status])
+}
+
+// -------------------------------------------------------------
+// TIMELINE & AUDIT LOGS
+// -------------------------------------------------------------
+model ActivityTimeline {
+  id        String   @id @default(uuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  action    String   // e.g. "Enquiry Created", "Design Revision #2 Uploaded", "Approved for Print"
+  performedBy String // "System", Customer Phone, or Admin User Name
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([enquiryId, createdAt])
+}
+
+model AuditLog {
+  id          String     @id @default(uuid())
+  adminUserId String?
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id])
+  action      String
+  targetType  String     // "Category", "Enquiry", "Quotation", "Settings"
+  targetId    String?
+  changes     Json?
+  ipAddress   String?
+  createdAt   DateTime   @default(now())
+
+  @@index([adminUserId])
+  @@index([targetType])
+}
+
+// -------------------------------------------------------------
+// BUSINESS & WHATSAPP SETTINGS (Step 10 & Step 16)
+// -------------------------------------------------------------
+model BusinessSetting {
+  id                    String   @id @default("default")
+  businessName          String   @default("Nirav Printing & Packaging")
+  businessLogo          String?  // Logo image URL
+  businessAddress       String?  @default("Plot 42, GIDC Industrial Estate, Mumbai, India")
+  contactNumber         String?  @default("+91 98765 43210")
+  whatsappNumber        String   @default("919876543210")
+  businessEmail         String?  @default("support@niravprint.com")
+  businessWebsite       String?  @default("https://niravprint.com")
+  
+  // GST & Legal Information
+  gstNumber             String?  @default("24AABCN1234F1Z5") // GSTIN
+  legalEntityName       String?  @default("Nirav Designing & Printing LLP")
+  defaultGstPercent     Float?   @default(18)
+
+  // Social Media Links
+  socialLinks           Json?    // { instagram, facebook, linkedin, twitter, youtube }
+
+  // Quotation & Commercial Defaults
+  defaultQuotationTerms String?  @default("1. 50% advance required before production begins; balance prior to courier dispatch.\n2. Proof approval via WhatsApp is considered final.\n3. Turnaround time: 3-5 business days post artwork approval.")
+  currency              String   @default("INR")
+  currencySymbol        String   @default("₹")
+  timezone              String   @default("Asia/Kolkata")
+
+  // WhatsApp Messaging
+  defaultGreeting       String   @default("Hello, I would like to enquire about your Designing and Printing Services.")
+  enquiryTemplate       String?  // Optional customizable format template
+  closingNote           String   @default("Please share the quotation and further process.")
+  whatsappTemplates     Json?    // Custom template overrides
+  enableCloudApi        Boolean  @default(false) // Ready for WhatsApp Cloud API integration
+  cloudApiToken         String?  // Cloud API Token (kept secure on backend)
+  cloudApiPhoneNumberId String?  // Cloud API Phone Number ID
+
+  updatedAt             DateTime @default(now()) @updatedAt
+  createdAt             DateTime @default(now())
+}
+
+// Editable website content (CMS). One row per page/area, e.g. key "home".
+// `data` holds the section fields; missing fields fall back to the defaults in
+// src/config/siteContentDefaults.js.
+model SiteContent {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}

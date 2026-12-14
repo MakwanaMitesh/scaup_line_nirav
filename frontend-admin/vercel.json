@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/uploads/(.*)",
+      "destination": "https://scaup-line-nirav.vercel.app/uploads/$1"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "https://scaup-line-nirav.vercel.app/api/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

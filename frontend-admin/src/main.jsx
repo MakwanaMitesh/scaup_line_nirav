@@ -11,9 +11,12 @@ if (import.meta.env.VITE_API_BASE_URL) {
   axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL;
 }
 
+const rawAdminBase = import.meta.env.VITE_ADMIN_BASE || '/';
+const routerBasename = rawAdminBase.length > 1 && rawAdminBase.endsWith('/') ? rawAdminBase.slice(0, -1) : rawAdminBase;
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter basename={import.meta.env.VITE_ADMIN_BASE || '/'}>
+    <BrowserRouter basename={routerBasename}>
       <AuthProvider>
         <App />
       </AuthProvider>

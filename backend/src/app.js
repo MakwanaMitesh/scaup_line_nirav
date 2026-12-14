@@ -11,6 +11,7 @@ const publicRoutes = require('./routes/publicRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 // 1. Security HTTP Headers (Helmet)
@@ -78,8 +79,20 @@ app.use('/api', generalApiLimiter);
 app.use('/api/contact', contactLimiter);
 app.use('/api/admin/auth/login', authLimiter);
 
-// 6. Static uploads directory
+// 6. Static uploads directory (serve /tmp/uploads first on Vercel, then bundled uploads/)
+if (process.env.VERCEL) {
+  app.use('/uploads', express.static('/tmp/uploads'));
+}
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    service: 'SCAUP LINE Printing & Packaging Platform API',
+    status: 'running',
+    health: '/health'
+  });
+});
 
 // Health check endpoints for load balancers & monitoring
 const healthHandler = (req, res) => {

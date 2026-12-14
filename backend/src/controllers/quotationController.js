@@ -860,7 +860,7 @@ exports.downloadQuotationPDF = async (req, res) => {
     }
 
     const filename = `${quotation.quotationNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-    const filePath = path.join(__dirname, '../../uploads/quotations', filename);
+    const filePath = path.join(pdfService.QUOTATIONS_DIR, filename);
 
     // Always regenerate on demand so latest BusinessSettings & layout apply cleanly
     const customer = quotation.customer || quotation.enquiry?.customer;

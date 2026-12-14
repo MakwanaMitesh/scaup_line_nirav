@@ -21,7 +21,7 @@ app.use(helmet({
 // 2. Application Logging (Morgan)
 if (process.env.NODE_ENV === 'production') {
   app.use(morgan('combined'));
-} else if (process.env.NODE_ENV !== 'test') {
+} else if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.use(morgan('dev'));
 }
 
@@ -132,7 +132,7 @@ app.use((err, req, res, next) => {
 
 // Start Server & Graceful Shutdown
 let server;
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   server = app.listen(PORT, () => {
     console.log(`🚀 SCAUP LINE Printing & Packaging Backend running on http://localhost:${PORT}`);
   });

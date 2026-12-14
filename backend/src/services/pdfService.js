@@ -8,8 +8,10 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 
-// Ensure uploads/quotations directory exists
-const QUOTATIONS_DIR = path.join(__dirname, '../../uploads/quotations');
+// Ensure writable quotations directory exists (/tmp on Vercel serverless)
+const QUOTATIONS_DIR = process.env.VERCEL
+  ? '/tmp/quotations'
+  : path.join(__dirname, '../../uploads/quotations');
 if (!fs.existsSync(QUOTATIONS_DIR)) {
   fs.mkdirSync(QUOTATIONS_DIR, { recursive: true });
 }
@@ -344,5 +346,6 @@ async function generateQuotationPDF(quotation, customer, businessSettings = {}) 
 }
 
 module.exports = {
-  generateQuotationPDF
+  generateQuotationPDF,
+  QUOTATIONS_DIR
 };

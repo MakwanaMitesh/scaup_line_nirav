@@ -4,7 +4,6 @@
  * Creates clean, branded invoices/quotations adhering to commercial print standards.
  */
 
-const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 
@@ -39,6 +38,7 @@ function formatPlainAmount(amount) {
 async function generateQuotationPDF(quotation, customer, businessSettings = {}) {
   return new Promise((resolve, reject) => {
     try {
+      const PDFDocument = require('pdfkit');
       const filename = `${quotation.quotationNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
       const filePath = path.join(QUOTATIONS_DIR, filename);
       const publicUrl = `/uploads/quotations/${filename}`;
